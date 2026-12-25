@@ -1,0 +1,23 @@
+[
+  {
+    "post_id": "POST-2026-001",
+    "group": "Group A",
+    "publish_at_utc": "2026-02-10T13:00:00Z",
+    "title": "Weekly Checkpoint Reminder",
+    "message": "Please review your upcoming checkpoint schedule in the shared folder before Friday."
+  },
+  {
+    "post_id": "POST-2026-002",
+    "group": "Group B",
+    "publish_at_utc": "2026-02-11T14:00:00Z",
+    "title": "Lab Prep Materials Published",
+    "message": "Updated reference sheets for this week's lab session are now available."
+  },
+  {
+    "post_id": "POST-2026-003",
+    "group": "Group C",
+    "publish_at_utc": "2026-02-12T15:00:00Z",
+    "title": "Progress Feedback Window",
+    "message": "Individual progress summaries are ready for review. Reach out to your advisor with any questions."
+  }
+]

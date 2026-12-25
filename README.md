@@ -1,34 +1,60 @@
 # Microsoft 365 Document ETL & Power Automate Packaging
 
-A **Python** automation suite that eliminates manual operational bottlenecks in multi-source document generation and **Microsoft Teams / Power Automate** workflow orchestration.
+A **Python** automation toolkit built to cut manual bottlenecks in recurring document generation and **Microsoft Teams / Power Automate** channel scheduling.
 
 ## Operational Impact
-- **~93% Workload Reduction:** Cut recurring document preparation and workflow coordination time from **~30 hours to ~2 hours**.
-- **Scale:** Automated standardized individual `.docx` report generation and scheduled Teams channel communications across **6 parallel groups (~140 users)**.
+- **Nearly 93% less preparation time:** Reduced recurring document creation and scheduling coordination from about **30 hours to 2 hours**.
+- **Scale:** Automated standardized individual `.docx` reports and scheduled Teams posts across **6 groups (around 140 users)**.
 
-## Architecture & Components
-1. **Multi-Source Document ETL (`document_etl_generator.py`):**
-   - Ingests structured `CSV` rosters/schedules and merges them with institutional `.docx` templates.
-   - Normalizes Unicode strings (`unicodedata`) and outputs standardized, ready-to-distribute `.docx` deliverables.
-2. **Programmatic Power Automate Packaging (`flow_package_builder.py`):**
-   - Generates importable **Microsoft Power Automate / Azure Logic Apps** `.zip` flow packages (`definition.json`) directly from Python.
-   - Implements **idempotent state tracking** using a `sent_log` file in **OneDrive for Business** to prevent duplicate posts in **Microsoft Teams** channels.
+## How It Works
+
+```mermaid
+flowchart LR
+    A[CSV Roster & Schedule] --> B[document_etl_generator.py]
+    T[Optional DOCX Template] --> B
+    B --> C[Individual Standardized DOCX Reports]
+
+    S[schedule_sample.json] --> D[flow_package_builder.py]
+    D --> E[Power Automate ZIP Package]
+    E --> F[Hourly Recurrence Trigger]
+    F --> G[Read sent_log.json on OneDrive]
+    G --> H{Due & Not Yet Sent?}
+    H -->|Yes| I[Post to Microsoft Teams Channel]
+    I --> J[Update sent_log.json]
+    H -->|No| K[Skip to Prevent Duplicates]
+```
+
+## Components
+1. **Document ETL Generator (`document_etl_generator.py`)**
+   - Reads UTF-8 CSV rosters (`sample_data/students_sample.csv` by default) and normalizes Unicode text for safe filenames.
+   - Optionally loads a custom `.docx` template and replaces `{{column_name}}` placeholders across paragraphs and tables.
+2. **Programmatic Power Automate Builder (`flow_package_builder.py`)**
+   - Generates an importable **Power Automate / Azure Logic Apps** `.zip` flow package (`definition.json`) from `sample_data/schedule_sample.json`.
+   - Includes a real idempotent state-tracking loop (`Get_sent_log` → `Initialize_sent_ids` → `Parse_schedule` → `Apply_to_each_post` → `Condition_not_already_sent` → `Post_message_in_Teams` → `Persist_sent_log_OneDrive`) so messages are never duplicated.
 
 ## Tech Stack
 - **Language:** Python 3.10+
-- **Libraries:** `python-docx`, `PyMuPDF` (`fitz` in full production pipeline), `csv`, `json`, `uuid`, `zipfile`, `unicodedata`
-- **Enterprise Ecosystem:** Microsoft Power Automate (Logic Apps JSON schema), Microsoft Teams, OneDrive for Business
+- **Libraries:** `python-docx`, standard library (`argparse`, `csv`, `json`, `pathlib`, `unicodedata`, `uuid`, `zipfile`)
+- **Microsoft 365 Ecosystem:** Power Automate (Logic Apps JSON schema), Microsoft Teams, OneDrive for Business
 
 ## Quickstart (Sanitized Sample)
 
 ```powershell
-pip install python-docx
-python document_etl_generator.py
-python flow_package_builder.py
+pip install -r requirements.txt
+
+# 1. Generate sample DOCX reports (or pass --template my_template.docx)
+python document_etl_generator.py --csv sample_data/students_sample.csv --output output_docs
+
+# 2. Build an importable Power Automate ZIP package
+$env:PA_ONEDRIVE_CONN_NAME = "your-onedrive-conn-id"
+$env:PA_TEAMS_CONN_NAME    = "your-teams-conn-id"
+$env:PA_TEAM_ID            = "your-team-id"
+$env:PA_CHANNEL_ID         = "your-channel-id"
+python flow_package_builder.py --schedule sample_data/schedule_sample.json --output Teams_Scheduled_Posts_Flow.zip
 ```
 
-> **Privacy Notice:** All production rosters, templates, and Microsoft 365 connection IDs have been removed. Only sanitized sample data (`sample_data/students_sample.csv`) and environment-variable placeholders (`PA_ONEDRIVE_CONN_NAME`, `PA_TEAMS_CONN_NAME`) are included.
+> **Privacy Notice:** Production rosters, institutional templates, and Microsoft 365 connection IDs are excluded. Only fictional sample files (`sample_data/`) and environment-variable placeholders are committed.
 
 ## Author
-**Esteban Garnica Mateus** — Physicist | Process Automation Specialist & Data Analyst
-[LinkedIn](https://www.linkedin.com/in/esteban-garnica-mateus/) · [GitHub](https://github.com/EstebanGarnicaMateus)
+**Esteban Garnica Mateus** — Physicist · Junior Data Analyst & Process Automation  
+[Portfolio](https://estebangarnicamateus.github.io/) · [LinkedIn](https://www.linkedin.com/in/esteban-garnica-mateus/) · [GitHub](https://github.com/EstebanGarnicaMateus)

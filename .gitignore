@@ -1,6 +1,7 @@
-# Python & M365
+# Python & M365 artifacts
 __pycache__/
 *.py[cod]
+output_docs/
 *.docx
 *.pdf
 *.zip
@@ -8,3 +9,4 @@ insumos_actas/
 Actas_Generadas/
 schedule.json
 .env
+.env.*
