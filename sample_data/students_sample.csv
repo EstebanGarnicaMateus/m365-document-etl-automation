@@ -1,0 +1,3 @@
+id,student_name,group,advisor,slot_start,slot_end
+001,"Student Example A",8A,"Advisor One","08:00 AM","08:20 AM"
+002,"Student Example B",8A,"Advisor Two","08:20 AM","08:40 AM"

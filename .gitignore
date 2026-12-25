@@ -1,0 +1,10 @@
+# Python & M365
+__pycache__/
+*.py[cod]
+*.docx
+*.pdf
+*.zip
+insumos_actas/
+Actas_Generadas/
+schedule.json
+.env
