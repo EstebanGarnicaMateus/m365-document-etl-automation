@@ -20,6 +20,7 @@ import docx
 BASE_DIR = Path(__file__).resolve().parent
 DEFAULT_CSV = BASE_DIR / "sample_data" / "students_sample.csv"
 DEFAULT_OUTPUT_DIR = BASE_DIR / "output_docs"
+REQUIRED_COLUMNS = ("id", "student_name", "group", "advisor", "slot_start", "slot_end")
 
 
 def normalize_text(value: str) -> str:
@@ -29,9 +30,20 @@ def normalize_text(value: str) -> str:
 
 
 def load_records(csv_path: Path) -> list[dict[str, str]]:
-    """Load records from a UTF-8 CSV file."""
+    """Load and validate required columns from a UTF-8 CSV file."""
     with csv_path.open("r", encoding="utf-8", newline="") as handle:
-        return [dict(row) for row in csv.DictReader(handle)]
+        reader = csv.DictReader(handle)
+        fieldnames = set(reader.fieldnames or [])
+        missing = [col for col in REQUIRED_COLUMNS if col not in fieldnames]
+        if missing:
+            raise ValueError(f"Missing required CSV column(s): {', '.join(missing)}")
+        return [dict(row) for row in reader]
+
+
+def build_output_path(mapping: dict[str, str], output_dir: Path) -> Path:
+    """Compute the destination DOCX path for a normalized record."""
+    safe_name = normalize_text(mapping["student_name"]).replace(" ", "_")
+    return output_dir / f"Report_{mapping['id']}_{safe_name}.docx"
 
 
 def _replace_placeholders_in_paragraph(paragraph: docx.text.paragraph.Paragraph, mapping: dict[str, str]) -> None:
@@ -80,8 +92,7 @@ def generate_report(record: dict[str, str], output_dir: Path, template_path: Pat
         doc.add_paragraph(f"Advisor: {mapping['advisor']}")
         doc.add_paragraph(f"Schedule Slot: {mapping['slot_start']} - {mapping['slot_end']}")
 
-    safe_name = normalize_text(mapping["student_name"]).replace(" ", "_")
-    out_path = output_dir / f"Report_{mapping['id']}_{safe_name}.docx"
+    out_path = build_output_path(mapping, output_dir)
     doc.save(out_path)
     return out_path
 
@@ -108,6 +119,11 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Optional DOCX template containing {{column_name}} placeholders.",
     )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="List planned output DOCX paths without creating directories or writing files.",
+    )
     return parser.parse_args()
 
 
@@ -117,6 +133,13 @@ def main() -> None:
         raise FileNotFoundError(f"Template not found: {args.template}")
 
     records = load_records(args.csv)
+    if args.dry_run:
+        for rec in records:
+            mapping = {k: (v or "").strip() for k, v in rec.items()}
+            print(f"[DRY-RUN] Would generate: {build_output_path(mapping, args.output)}")
+        print(f"[DRY-RUN] {len(records)} report(s) planned; no files written.")
+        return
+
     generated = [generate_report(rec, args.output, args.template) for rec in records]
     print(f"Generated {len(generated)} standardized DOCX reports in {args.output}")
 
